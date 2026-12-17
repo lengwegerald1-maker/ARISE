@@ -1,4 +1,5 @@
-- name: Upload ARISE APK
+
+name: Build ARISE APK
 
 on:
   workflow_dispatch:
@@ -21,19 +22,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Accept Android SDK licences
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses
+        run: yes | sdkmanager --licenses
 
       - name: Extract ARISE project
         run: |
           unzip -o ARISE_Android_Project.zip -d extracted
-          PROJECT_DIR=$(dirname "$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
-          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "extracted" ]; then
-            echo "Android project settings file not found."
+          SETTINGS_FILE=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "Could not find Android project settings file."
             exit 1
           fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
@@ -42,12 +45,19 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build ARISE APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
 
       - name: Upload ARISE APK
         uses: actions/upload-artifact@v4
         with:
           name: ARISE-APK
-          path: extracted/**/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
 ￼Enter
