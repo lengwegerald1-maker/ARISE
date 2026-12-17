@@ -1,5 +1,4 @@
-
-name: Build ARISE APK
+- name: Upload ARISE APK
 
 on:
   workflow_dispatch:
