@@ -60,4 +60,3 @@ jobs:
           name: ARISE-APK
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
-￼Enter
